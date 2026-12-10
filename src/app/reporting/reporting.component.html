@@ -1,0 +1,182 @@
+<div class="page-wrapper">
+  <!-- Header -->
+  <app-page-header
+    title="Reporting & Analytics"
+    subtitle="Filtered interview metrics, support member performance, and CSV export">
+    <button type="button" (click)="resetFilters()" class="btn-secondary">Reset Filters</button>
+    <button type="button" (click)="exportCsv()" [disabled]="exporting" class="btn-primary">
+      {{ exporting ? 'Exporting...' : 'Export CSV' }}
+    </button>
+  </app-page-header>
+
+  <!-- Filter Bar -->
+  <div class="bg-white rounded-lg border border-[#E4E4E7] p-4 space-y-3 shadow-card">
+    <div class="flex flex-wrap items-center gap-1.5">
+      <span class="text-xs font-medium text-[#71717A] mr-1">Date Range:</span>
+      <button type="button" (click)="onPresetChange('all')"
+        [ngClass]="datePreset === 'all' ? 'bg-[#047857] text-white' : 'bg-[#F7F8F5] text-[#27272A] hover:bg-zinc-200/70'"
+        class="px-2.5 py-1 text-xs font-medium rounded-md transition-colors">All Time</button>
+      <button type="button" (click)="onPresetChange('today')"
+        [ngClass]="datePreset === 'today' ? 'bg-[#047857] text-white' : 'bg-[#F7F8F5] text-[#27272A] hover:bg-zinc-200/70'"
+        class="px-2.5 py-1 text-xs font-medium rounded-md transition-colors">Today</button>
+      <button type="button" (click)="onPresetChange('week')"
+        [ngClass]="datePreset === 'week' ? 'bg-[#047857] text-white' : 'bg-[#F7F8F5] text-[#27272A] hover:bg-zinc-200/70'"
+        class="px-2.5 py-1 text-xs font-medium rounded-md transition-colors">This Week</button>
+      <button type="button" (click)="onPresetChange('month')"
+        [ngClass]="datePreset === 'month' ? 'bg-[#047857] text-white' : 'bg-[#F7F8F5] text-[#27272A] hover:bg-zinc-200/70'"
+        class="px-2.5 py-1 text-xs font-medium rounded-md transition-colors">This Month</button>
+      <button type="button" (click)="onPresetChange('custom')"
+        [ngClass]="datePreset === 'custom' ? 'bg-[#047857] text-white' : 'bg-[#F7F8F5] text-[#27272A] hover:bg-zinc-200/70'"
+        class="px-2.5 py-1 text-xs font-medium rounded-md transition-colors">Custom</button>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3">
+      <div>
+        <label class="form-label">Start Date</label>
+        <input type="date" [(ngModel)]="filters.start_date" (change)="datePreset = 'custom'; applyFilters()" class="form-input py-1.5 text-xs" />
+      </div>
+      <div>
+        <label class="form-label">End Date</label>
+        <input type="date" [(ngModel)]="filters.end_date" (change)="datePreset = 'custom'; applyFilters()" class="form-input py-1.5 text-xs" />
+      </div>
+      <div>
+        <label class="form-label">Candidate</label>
+        <select [(ngModel)]="filters.candidate_id" (change)="applyFilters()" class="form-input py-1.5 text-xs">
+          <option value="">All Candidates</option>
+          <option *ngFor="let c of candidates" [value]="c.id">{{ c.full_name }}</option>
+        </select>
+      </div>
+      <div>
+        <label class="form-label">Company</label>
+        <select [(ngModel)]="filters.company_id" (change)="applyFilters()" class="form-input py-1.5 text-xs">
+          <option value="">All Companies</option>
+          <option *ngFor="let comp of companies" [value]="comp.id">{{ comp.name }}</option>
+        </select>
+      </div>
+      <div>
+        <label class="form-label">Support Member</label>
+        <select [(ngModel)]="filters.support_member" (change)="applyFilters()" class="form-input py-1.5 text-xs">
+          <option value="">All Support</option>
+          <option value="Unassigned">Unassigned</option>
+          <option *ngFor="let sm of supportMembers" [value]="sm">{{ sm }}</option>
+        </select>
+      </div>
+      <div>
+        <label class="form-label">Round</label>
+        <select [(ngModel)]="filters.round" (change)="applyFilters()" class="form-input py-1.5 text-xs">
+          <option value="">All Rounds</option>
+          <option *ngFor="let r of rounds" [value]="r">{{ r }}</option>
+        </select>
+      </div>
+      <div>
+        <label class="form-label">Result Status</label>
+        <select [(ngModel)]="filters.result_status" (change)="applyFilters()" class="form-input py-1.5 text-xs">
+          <option value="">All Results</option>
+          <option *ngFor="let rs of resultStatuses" [value]="rs">{{ rs }}</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <app-alert *ngIf="error" type="error" [message]="error"></app-alert>
+  <app-spinner *ngIf="loading" label="Loading analytics..."></app-spinner>
+
+  <!-- 12 KPI Metrics -->
+  <div *ngIf="summary && !loading" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3">
+    <app-kpi-card label="Total Candidates" [value]="summary.total_candidates"></app-kpi-card>
+    <app-kpi-card label="Total Interviews" [value]="summary.total_interviews" tone="primary"></app-kpi-card>
+    <app-kpi-card label="Today's Interviews" [value]="summary.todays_interviews" tone="primary"></app-kpi-card>
+    <app-kpi-card label="Upcoming" [value]="summary.upcoming_interviews"></app-kpi-card>
+    <app-kpi-card label="Completed" [value]="summary.completed_interviews"></app-kpi-card>
+    <app-kpi-card label="Selected" [value]="summary.selected_results" tone="success"></app-kpi-card>
+    <app-kpi-card label="Rejected" [value]="summary.rejected_results" tone="danger"></app-kpi-card>
+    <app-kpi-card label="Awaiting Results" [value]="summary.awaiting_results" tone="warning"></app-kpi-card>
+    <app-kpi-card label="Rescheduled" [value]="summary.rescheduled_interviews" tone="warning"></app-kpi-card>
+    <app-kpi-card label="Cancelled" [value]="summary.cancelled_interviews"></app-kpi-card>
+    <app-kpi-card label="Pending Verification" [value]="summary.pending_verification" tone="warning"></app-kpi-card>
+    <app-kpi-card label="Unassigned" [value]="summary.unassigned_interviews" tone="danger"></app-kpi-card>
+  </div>
+
+  <!-- Charts -->
+  <div *ngIf="summary && !loading" class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+    <div class="bg-white rounded-lg border border-[#E4E4E7] p-4 shadow-card">
+      <h3 class="text-sm font-semibold text-[#27272A] mb-3">Interview Trends</h3>
+      <div *ngIf="trends.length === 0" class="text-xs text-[#71717A] py-8 text-center">No trend data for selected range.</div>
+      <div *ngIf="trends.length > 0" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+        <div *ngFor="let t of trends" class="flex items-center gap-2 text-xs">
+          <span class="w-24 text-[#71717A] shrink-0">{{ t.date }}</span>
+          <div class="flex-1 bg-[#F7F8F5] rounded-sm h-3.5 overflow-hidden border border-[#E4E4E7]">
+            <div class="bg-[#047857] h-full" [style.width.%]="getBarPercent(t.count, getMaxTrendCount())"></div>
+          </div>
+          <span class="w-7 text-right font-medium text-[#27272A]">{{ t.count }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-lg border border-[#E4E4E7] p-4 shadow-card">
+      <h3 class="text-sm font-semibold text-[#27272A] mb-3">Result Distribution</h3>
+      <div class="space-y-2.5">
+        <div *ngFor="let d of summary.result_distribution" class="flex items-center gap-2 text-xs">
+          <span class="w-20 text-[#71717A] shrink-0">{{ d.label }}</span>
+          <div class="flex-1 bg-[#F7F8F5] rounded-sm h-3.5 overflow-hidden border border-[#E4E4E7]">
+            <div class="h-full"
+              [ngClass]="{
+                'bg-[#15803D]': d.label === 'Selected',
+                'bg-[#DC2626]': d.label === 'Rejected',
+                'bg-[#B45309]': d.label === 'On Hold' || d.label === 'Awaiting',
+                'bg-zinc-400': d.label === 'Cancelled'
+              }"
+              [style.width.%]="getBarPercent(d.count, getMaxResultCount())"></div>
+          </div>
+          <span class="w-7 text-right font-medium text-[#27272A]">{{ d.count }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-lg border border-[#E4E4E7] p-4 shadow-card">
+      <h3 class="text-sm font-semibold text-[#27272A] mb-3">Support Workload</h3>
+      <div class="space-y-2.5">
+        <div *ngFor="let p of summary.support_performance" class="flex items-center gap-2 text-xs">
+          <span class="w-24 text-[#71717A] shrink-0">{{ p.support_member }}</span>
+          <div class="flex-1 bg-[#F7F8F5] rounded-sm h-3.5 overflow-hidden border border-[#E4E4E7]">
+            <div class="bg-[#27272A] h-full" [style.width.%]="getBarPercent(p.total_assigned, getMaxWorkloadCount())"></div>
+          </div>
+          <span class="w-7 text-right font-medium text-[#27272A]">{{ p.total_assigned }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Support Member Performance Table -->
+  <div *ngIf="summary && !loading" class="table-container">
+    <div class="px-4 py-3 border-b border-[#E4E4E7]">
+      <h3 class="text-sm font-semibold text-[#27272A]">Support Member Performance</h3>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-[#E4E4E7] text-sm">
+        <thead class="table-header">
+          <tr>
+            <th class="px-4 py-2.5 text-left">Support Member</th>
+            <th class="px-4 py-2.5 text-right">Assigned</th>
+            <th class="px-4 py-2.5 text-right">Completed</th>
+            <th class="px-4 py-2.5 text-right">Pending</th>
+            <th class="px-4 py-2.5 text-right">Selected</th>
+            <th class="px-4 py-2.5 text-right">Rejected</th>
+            <th class="px-4 py-2.5 text-right">Selection %</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[#E4E4E7]">
+          <tr *ngFor="let p of summary.support_performance" class="table-row">
+            <td class="px-4 py-2.5 font-medium text-[#27272A]">{{ p.support_member }}</td>
+            <td class="px-4 py-2.5 text-right text-[#27272A]">{{ p.total_assigned }}</td>
+            <td class="px-4 py-2.5 text-right text-[#15803D]">{{ p.completed_support }}</td>
+            <td class="px-4 py-2.5 text-right text-[#B45309]">{{ p.pending_support }}</td>
+            <td class="px-4 py-2.5 text-right text-[#15803D] font-medium">{{ p.verified_selected }}</td>
+            <td class="px-4 py-2.5 text-right text-[#DC2626] font-medium">{{ p.verified_rejected }}</td>
+            <td class="px-4 py-2.5 text-right font-semibold text-[#047857]">{{ p.selection_percentage }}%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

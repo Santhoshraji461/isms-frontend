@@ -1,0 +1,12 @@
+<div class="flex items-center gap-1.5">
+  <select [(ngModel)]="selectedHour" (change)="emitChange()" class="form-input py-2 text-sm">
+    <option *ngFor="let h of hourOptions" [value]="h">{{h}}</option>
+  </select>
+  <span class="text-[#71717A] font-medium">:</span>
+  <select [(ngModel)]="selectedMinute" (change)="emitChange()" class="form-input py-2 text-sm">
+    <option *ngFor="let m of minuteOptions" [value]="m">{{m}}</option>
+  </select>
+  <select [(ngModel)]="selectedPeriod" (change)="emitChange()" class="form-input py-2 text-sm">
+    <option *ngFor="let p of periodOptions" [value]="p">{{p}}</option>
+  </select>
+</div>

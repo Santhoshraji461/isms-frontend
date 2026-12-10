@@ -1,0 +1,78 @@
+<div class="space-y-4">
+  <div>
+    <h3 class="text-xs font-semibold uppercase tracking-wider text-[#71717A]">Mandatory Email Screenshots</h3>
+    <p class="text-xs text-[#71717A] mt-0.5">Accepted formats: JPG, PNG &middot; Maximum 5 MiB per file.</p>
+  </div>
+
+  <div *ngIf="loadingAttachments" class="text-xs text-[#71717A]">Loading attachment status...</div>
+  <app-alert *ngIf="errorMessage" type="error" [message]="errorMessage"></app-alert>
+
+  <button *ngIf="!statusLoaded && !loadingAttachments && interviewId > 0"
+    type="button" class="btn-secondary text-xs" (click)="loadAttachments()">
+    Retry Loading Status
+  </button>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <!-- Candidate Support Email -->
+    <div class="p-4 rounded-md border border-[#E4E4E7] bg-[#F7F8F5]/50 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <label class="form-label mb-0">Candidate Support Email *</label>
+        <span *ngIf="candidateUploaded" class="badge-success">Uploaded</span>
+      </div>
+
+      <input *ngIf="!candidateUploaded"
+        type="file"
+        accept="image/jpeg,image/png"
+        [disabled]="uploadInProgress || !statusLoaded"
+        (change)="onCandidateFileSelected($event)"
+        class="form-input text-xs py-1.5" />
+
+      <img *ngIf="candidatePreviewUrl"
+        [src]="candidatePreviewUrl"
+        alt="Candidate support email screenshot"
+        class="max-h-40 rounded border border-[#E4E4E7] object-contain bg-white" />
+
+      <div *ngIf="candidateProgress > 0 && !candidateUploaded" class="space-y-1 text-xs text-[#71717A]">
+        <div class="w-full bg-[#E4E4E7] rounded-full h-1.5 overflow-hidden">
+          <div class="bg-[#047857] h-full" [style.width.%]="candidateProgress"></div>
+        </div>
+        <span>{{ candidateProgress }}%</span>
+      </div>
+    </div>
+
+    <!-- HR Interview Invitation Email -->
+    <div class="p-4 rounded-md border border-[#E4E4E7] bg-[#F7F8F5]/50 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <label class="form-label mb-0">HR Interview Invitation Email *</label>
+        <span *ngIf="hrUploaded" class="badge-success">Uploaded</span>
+      </div>
+
+      <input *ngIf="!hrUploaded"
+        type="file"
+        accept="image/jpeg,image/png"
+        [disabled]="uploadInProgress || !statusLoaded"
+        (change)="onHrFileSelected($event)"
+        class="form-input text-xs py-1.5" />
+
+      <img *ngIf="hrPreviewUrl"
+        [src]="hrPreviewUrl"
+        alt="HR invitation email screenshot"
+        class="max-h-40 rounded border border-[#E4E4E7] object-contain bg-white" />
+
+      <div *ngIf="hrProgress > 0 && !hrUploaded" class="space-y-1 text-xs text-[#71717A]">
+        <div class="w-full bg-[#E4E4E7] rounded-full h-1.5 overflow-hidden">
+          <div class="bg-[#047857] h-full" [style.width.%]="hrProgress"></div>
+        </div>
+        <span>{{ hrProgress }}%</span>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="!uploadSuccess" class="flex justify-end">
+    <button type="button" class="btn-primary text-xs" [disabled]="!canUpload" (click)="uploadAll()">
+      {{ uploadInProgress ? 'Uploading...' : 'Upload Screenshots' }}
+    </button>
+  </div>
+
+  <app-alert *ngIf="uploadSuccess" type="success" message="Both mandatory screenshots uploaded successfully."></app-alert>
+</div>
